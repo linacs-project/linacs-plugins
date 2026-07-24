@@ -54,6 +54,26 @@ exec toolbox run --container '~a' ~a \"$@\"~%"
       (delete-file path)
       (info "Removed wrapper: ~a" path))))
 
+(defun toolbox-sudo-run (container args)
+  "Run ARGS with sudo inside toolbox CONTAINER.
+Tries sudo -n first (cached credentials inside the container).
+Falls back to prompting for a password and using sudo -S with piped
+stdin, so the password is forwarded through toolbox to the container's
+sudo without needing direct terminal access."
+  (let* ((cmd (list* "toolbox" "run" "--container" container "sudo" "-n" args))
+         (exit (nth-value 2
+                 (uiop:run-program cmd :output t :error-output t
+                                   :ignore-error-status t))))
+    (if (zerop exit)
+        exit
+        (let ((password (read-sudo-password)))
+          (nth-value 2
+            (uiop:run-program
+              (list* "toolbox" "run" "--container" container "sudo" "-S" args)
+              :input (make-string-input-stream (format nil "~a~%" password))
+              :output t :error-output t
+              :ignore-error-status t))))))
+
 (defun execute-toolbox-package (action name &key mode)
   (let* ((container (container-name action))
          (cmd       (wrapper-command action name))
@@ -71,11 +91,7 @@ exec toolbox run --container '~a' ~a \"$@\"~%"
            (report :unchanged :target name)
            (progn
              (info "Installing ~a in toolbox container '~a' …" pkg container)
-             (unless (zerop (nth-value 2
-                             (uiop:run-program
-                               (list "toolbox" "run" "--container" container
-                                     "sudo" "dnf" "install" "-y" pkg)
-                               :output t :error-output t :ignore-error-status t)))
+             (unless (zerop (toolbox-sudo-run container (list "dnf" "install" "-y" pkg)))
                (error 'execution-failure :action-type :package :target pkg
                       :underlying "dnf install inside the toolbox container failed"))
              (ensure-wrapper-script cmd container)
@@ -84,11 +100,7 @@ exec toolbox run --container '~a' ~a \"$@\"~%"
        (when (and (toolbox-container-exists-p container)
                   (toolbox-package-installed-p container pkg))
          (info "Removing ~a from toolbox container '~a' …" pkg container)
-         (unless (zerop (nth-value 2
-                         (uiop:run-program
-                           (list "toolbox" "run" "--container" container
-                                 "sudo" "dnf" "remove" "-y" pkg)
-                           :output t :error-output t :ignore-error-status t)))
+         (unless (zerop (toolbox-sudo-run container (list "dnf" "remove" "-y" pkg)))
            (error 'execution-failure :action-type :package :target pkg
                   :underlying "dnf remove inside the toolbox container failed")))
        (remove-wrapper-script cmd)

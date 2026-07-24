@@ -14,6 +14,7 @@
     #:action-target
     #:fact
     #:execution-failure
+    #:read-sudo-password
     #:shell-ok-p
     #:run-privileged
     #:which
