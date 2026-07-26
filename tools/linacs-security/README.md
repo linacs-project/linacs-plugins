@@ -7,6 +7,7 @@ Declarative GPG and firewall configuration for your LINACS home environment.
 - **`:security`** — umbrella (requires `:security-gpg` and `:security-firewall`)
 - **`:security-gpg`** — GnuPG configuration and agent management
 - **`:security-firewall`** — Firewall policy via firewalld (nftables backend)
+- **`:security-kernel`** — Kernel hardening via sysctl (ASLR, network, ptrace, etc.)
 
 ## GPG
 
@@ -118,6 +119,86 @@ use the built-in `:firewall` action type directly in your home definition:
 
 ---
 
+## Kernel
+
+### Kernel Provider
+
+| Provider | Description |
+|----------|-------------|
+| `:linacs-hardened` | Fact-adaptive kernel hardening: 23 unconditional sysctls + 5 conditional sysctls gated on environment facts |
+
+### Kernel Usage
+
+```lisp
+;; Place at the END of home.lisp, after all other features.
+;; Kernel sysctls take effect immediately, so running them early
+;; could interfere with subsequent feature setup.
+
+(define-home my-home
+  (use-feature :development)
+  (use-feature :browser)
+  ;; ... other features ...
+
+  ;; Kernel hardening last:
+  (use-feature :security-kernel))
+```
+
+### Custom Override
+
+Because the provider returns actions at provider priority, any
+`(sysctl ...)` form in home.lisp wins automatically during
+deduplication — no extra ceremony:
+
+```lisp
+(use-feature :security-kernel)
+
+;; Override one value the user disagrees with:
+(sysctl "kernel.perf_event_paranoid" :value 2)
+```
+
+### Kernel Parameters
+
+#### Tier 1 — Unconditional (always applied)
+
+| Sysctl | Default | Hardened | What it protects |
+|--------|---------|----------|------------------|
+| `kernel.randomize_va_space` | 2 | 2 | Full ASLR — randomizes mmap base, stack, VDSO. Already 2 on most modern distros; preserved here for explicit coverage. |
+| `kernel.dmesg_restrict` | 0 | 1 | Non-root users cannot read kernel ring buffer — prevents information leaks via dmesg. |
+| `kernel.kptr_restrict` | 0 | 1 | Kernel pointers in `/proc` etc. are zeroed for non-root — defeats ASLR bypass via pointer leaks. |
+| `kernel.core_uses_pid` | 1 | 1 | Core dump filenames include PID — debugging convenience, no security impact. Preserved for explicit coverage. |
+| `fs.protected_hardlinks` | 0 | 1 | Only allow hardlinking to files the user owns — prevents TOCTOU / sticky-bit attacks. |
+| `fs.protected_symlinks` | 0 | 1 | Only follow symlinks owned by the follower — prevents TOCTOU attacks in world-writable directories like `/tmp`. |
+| `fs.suid_dumpable` | 0 | 0 | Setuid programs never produce core dumps — prevents sensitive memory leaks. Already 0 on most distros. |
+| `net.ipv4.conf.all.rp_filter` | 1 | 1 | Strict reverse-path filtering — drops packets with source addresses that wouldn't route back through the arrival interface. |
+| `net.ipv4.conf.default.rp_filter` | 1 | 1 | Same as above, but for new interfaces created later. |
+| `net.ipv4.tcp_syncookies` | 1 | 1 | SYN cookie protection against SYN flood DoS attacks. Already 1 on modern kernels. |
+| `net.ipv4.conf.all.accept_source_route` | 0 | 0 | Obsolete IP option — packets cannot specify reverse path. |
+| `net.ipv4.conf.default.accept_source_route` | 0 | 0 | Same, for new interfaces. |
+| `net.ipv4.conf.all.accept_redirects` | 1 | 0 | Ignore ICMP redirects — prevents MITM via malicious redirect. |
+| `net.ipv4.conf.default.accept_redirects` | 1 | 0 | Same, for new interfaces. |
+| `net.ipv4.conf.all.secure_redirects` | 1 | 0 | "Secure" ICMP redirects come only from gateways listed in the default route — still disabled here because the gateway could be compromised. |
+| `net.ipv4.conf.default.secure_redirects` | 1 | 0 | Same, for new interfaces. |
+| `net.ipv4.conf.all.log_martians` | 0 | 1 | Log packets with impossible source addresses — aids intrusion detection. |
+| `net.ipv4.conf.default.log_martians` | 0 | 1 | Same, for new interfaces. |
+| `net.ipv4.icmp_echo_ignore_broadcasts` | 1 | 1 | Ignore ICMP echo requests to broadcast/multicast addresses — prevents Smurf DoS. Already 1 on modern distros. |
+| `net.ipv4.icmp_ignore_bogus_error_responses` | 1 | 1 | Ignore ICMP errors with invalid timestamps or references. |
+| `net.ipv6.conf.all.accept_redirects` | 1 | 0 | Same MITM protection as IPv4 redirects, for IPv6. |
+| `net.ipv6.conf.default.accept_redirects` | 1 | 0 | Same, for new interfaces. |
+| `net.ipv4.tcp_rfc1337` | 0 | 1 | Prevent TCP time-wait assassination — protects long-lived connections from a class of Reset attacks. |
+
+#### Tier 2 — Conditional (fact-adaptive)
+
+| Sysctl | Default | Hardened | Gates | What it protects | Trade-off |
+|--------|---------|----------|-------|------------------|-----------|
+| `net.ipv4.conf.all.send_redirects` | 1 | 0 | `:is-router`, `:has-docker`, `:has-podman` | Stop sending ICMP redirects — prevents network recon / MITM via redirected routes. | Routers, Docker, and Podman need to send redirects for their forwarding to work correctly. |
+| `net.ipv4.conf.default.send_redirects` | 1 | 0 | Same | Same, for new interfaces. | |
+| `kernel.yama.ptrace_scope` | 1 | 2 | `:container-p` | Only processes with `CAP_SYS_PTRACE` may ptrace non-child processes — prevents credential/secret theft from background processes (e.g. SSH agent). | Level 2 breaks `strace -p` and `gdb --pid` for non-root. Use `sudo strace -p` instead. Cannot be changed from inside a container. |
+| `kernel.perf_event_paranoid` | 2 | 3 | `:container-p` | Block unprivileged access to performance counters — prevents side-channel attacks (like Spectre-variant leaks via perf). | Level 3 disables `perf` for unprivileged users. Use `sudo perf` instead. Cannot be changed from inside a container. |
+| `kernel.unprivileged_bpf_disabled` | 0 | 1 | `:container-p` | Block unprivileged BPF program loading — prevents kernel exploits via unprivileged eBPF (e.g. `BPF_PROG_TYPE_TRACING` based attacks). | Breaks `bpftrace` as non-root and some eBPF-based diagnostic tools. Docker does not need unprivileged BPF. Cannot be changed from inside a container. |
+| `kernel.unprivileged_userns_clone` | 0 | 0 | `:has-flatpak`, `:has-docker`, `:has-podman`, `:has-chrome`, `:has-chromium` | Disable unprivileged user namespace creation — prevents a large class of privilege-escalation exploits that use nested namespaces (most kernel privilege-escalation bugs in recent years require user namespaces). | Flatpak, Docker (rootless), Podman (rootless), and Chrome/Chromium sandboxing all require unprivileged user namespaces to function. Set to 0 only on machines with no such tools. |
+
+---
+
 ## Facts
 
 This plugin registers the following facts (auto-probed at LINACS startup):
@@ -126,3 +207,9 @@ This plugin registers the following facts (auto-probed at LINACS startup):
 |------|------|-------------|
 | `:yubikey-p` | boolean | T when a Yubico USB device (vendor ID 0x1050) detected via sysfs |
 | `:smartcard-p` | boolean | T when `gpg --card-status` reports an OpenPGP smartcard |
+| `:is-router` | boolean | T when `net.ipv4.ip_forward` is 1 (the machine forwards packets) |
+| `:has-flatpak` | boolean | T when the `flatpak` binary is in PATH |
+| `:has-docker` | boolean | T when the `docker` binary is in PATH |
+| `:has-podman` | boolean | T when the `podman` binary is in PATH |
+| `:has-chrome` | boolean | T when `google-chrome` or `google-chrome-stable` binary is in PATH |
+| `:has-chromium` | boolean | T when `chromium` or `chromium-browser` binary is in PATH |

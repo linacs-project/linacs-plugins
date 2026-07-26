@@ -30,7 +30,8 @@
       (:file "catalogs")
       (:file "actions-firewall")
       (:file "providers-gpg")
-      (:file "providers-firewall")))))
+      (:file "providers-firewall")
+      (:file "providers-kernel")))))
 
 (defsystem "linacs-security/test"
   :description "Tests for the linacs-security plugin"

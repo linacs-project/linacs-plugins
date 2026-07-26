@@ -45,4 +45,11 @@
     #:firewall-public-actions
     #:firewall-server-actions
     #:firewall-custom
-    #:execute-firewall-zone))
+    #:execute-firewall-zone
+    ;; Kernel
+    #:probe-is-router
+    #:probe-has-flatpak
+    #:probe-has-docker
+    #:probe-has-podman
+    #:probe-has-chrome
+    #:probe-has-chromium))

@@ -26,3 +26,10 @@
   :tags (:security :network)
   :provides (:security-firewall)
   :requires nil)
+
+(define-feature :security-kernel
+  :description "Kernel hardening via sysctl parameters: ASLR, dmesg/kptr restriction,
+network hardening, ptrace/perf/bpf/userns control"
+  :tags (:security :kernel)
+  :provides (:security-kernel)
+  :requires nil)

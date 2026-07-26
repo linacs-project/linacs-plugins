@@ -1,2 +1,107 @@
 # linacs-plugins
 
+Official plugin collection for LINACS — the Lisp
+Declarative Linux home environment.
+
+Each plugin lives in a `linacs-*` ASDF system that LINACS discovers and loads
+automatically, adding new action types, fact probers, providers, catalogs,
+and pipeline hooks to the core system.
+
+## What's here
+
+```
+linacs-plugins/
+├── desktops/
+│   └── linacs-kde-plasma/    KDE Plasma configuration (:kde-config, :kde-apply actions)
+├── distributions/
+│   └── linacs-fedora/        Fedora-specific :via handlers (:toolbox, :rpm-ostree)
+└── tools/
+    └── linacs-security/      Security posture: GPG, firewall, kernel hardening
+```
+
+| Plugin | Category | What it adds |
+|--------|----------|-------------|
+| `linacs-kde-plasma` | Desktop | `:kde-config` and `:kde-apply` action types for KDE Plasma INI keys, themes, and wallpapers |
+| `linacs-fedora` | Distribution | `:via :toolbox` (containerised CLI tools) and `:via :rpm-ostree` (Atomic layering) handlers for `:package` |
+| `linacs-security` | Security | `:security` feature umbrella with GPG, firewall (firewalld), and kernel hardening (sysctl) sub-features |
+
+## Using a plugin
+
+No explicit loading required. Install one of:
+
+```sh
+# As a git submodule under your home project:
+git submodule add https://github.com/linacs-project/linacs-plugins.git
+ln -s linacs-plugins/tools/linacs-security ~/linacs-home/plugins/
+
+# Or symlink a single plugin:
+ln -s /path/to/linacs-kde-plasma ~/linacs-home/plugins/linacs-kde-plasma
+
+# Or via Quicklisp (future):
+ql:quickload "linacs-kde-plasma"
+```
+
+LINACS discovers plugins in two ways at startup:
+
+1. **Project-local** — scans `plugins/*/*.asd` under your home project root
+   for systems matching `linacs-*`.
+2. **ASDF system** — queries ASDF's source registry for all registered
+   systems matching `linacs-*`.
+
+Once loaded, every registration the plugin performs — new fact probers,
+providers, action types, DSL macros — is available in your `home.lisp`
+immediately, no prefix, no `use-package`. The security plugin's
+`(use-feature :security-kernel)`, the Fedora plugin's
+`(package :rg :via :toolbox)`, the KDE plugin's `(kde-config ...)` — all
+just work.
+
+## Writing a plugin
+
+A plugin is an ordinary ASDF system whose name starts with `linacs-`.
+At load time, it registers components with LINACS's global registries:
+
+```lisp
+;; Register a new action type
+(register-action-type :my-action #'my-action-executor
+  :description "Does a custom thing")
+
+;; Register a new fact prober
+(register-fact-prober :my-fact #'probe-my-fact "my-plugin"
+  :type 'boolean
+  :doc "T when something is detected")
+
+;; Register a provider for an existing or new feature
+(define-provider :my-provider :for :some-feature
+  (lambda (facts) (list '(:action :package :target :something))))
+
+;; Register a pipeline hook
+(register-pipeline-hook :after-resolve #'my-hook)
+```
+
+Key conventions (see the KDE Plasma plugin's README for a detailed treatment):
+
+- **Depend only on LINACS's exported surface.** Import only the symbols you
+  need from `:linacs.core`. The public API is stable across LINACS versions.
+- **Give every action a real identity.** LINACS deduplicates by identity.
+  If your action type's uniqueness spans multiple fields, encode them in the
+  `:target`.
+- **Export your DSL macros into `:linacs.core` explicitly.**
+  `home.lisp` is read in the `:linacs.core` package; import your macros there
+  so users write `(kde-config ...)` not `(kde:kde-config ...)`.
+
+## Design principles
+
+- **Plugins are peers, not second-class citizens.** A plugin's action types,
+  fact probers, and providers obey the same conflict rules as core — two
+  plugins cannot silently clobber each other's `:my-fact` prober.
+- **No plugin modifies core.** New capabilities are registered, not patched.
+  There is no advice, no `defmethod` on core generics, no monkey-patching.
+- **Auto-discovery means zero config.** Drop a `.lisp` file or an ASDF system
+  in the right place; LINACS picks it up on the next invocation. No hand-
+  written `load` lists, no index files.
+- **Every plugin ships an example `home.lisp` snippet** so users can see
+  the intended usage at a glance — check each plugin's `examples/` directory.
+
+## License
+
+MIT — see `LICENSE` in the repository root.
