@@ -15,8 +15,18 @@
     #:gpg-default-config-lines
     #:gpg-hardened-config-lines
     #:gpg-yubikey-config-lines
+    #:gpg-custom
     #:probe-yubikey-p
-    #:probe-smartcard-p)
+    #:probe-smartcard-p
+    #:firewall-files-dir-p
+    #:firewall-common-actions
+    #:firewall-stow-actions
+    #:firewall-zone-actions
+    #:firewall-home-actions
+    #:firewall-public-actions
+    #:firewall-server-actions
+    #:firewall-custom
+    #:execute-firewall-zone)
   (:import-from :linacs.core
     #:feature-custom
     #:clear-feature-customs)
@@ -47,8 +57,8 @@
   (format t "~&linacs-security tests~%")
   (format t "----------------------~%")
 
-  ;; Config-line tests
-  (format t "~&Config-line generation:~%")
+  ;; GPG: Config-line tests
+  (format t "~&GPG config-line generation:~%")
 
   (test gpg-conf-ensure-has-keyserver
     (is (some (lambda (l) (search "keyserver" l)) (gpg-conf-ensure))))
@@ -86,8 +96,8 @@
   (test gpg-agent-conf-ensure-default-max-is-12x-cache-ttl
     (is (find "max-cache-ttl 7200" (gpg-agent-conf-ensure :cache-ttl 600) :test #'string=)))
 
-  ;; Provider config line set tests
-  (format t "~&Provider config line sets:~%")
+  ;; GPG: Provider config line set tests
+  (format t "~&GPG provider config line sets:~%")
 
   (test gpg-default-config-lines-returns-two-actions
     (let ((a (gpg-default-config-lines)))
@@ -104,8 +114,8 @@
            (lines (getf (first a) :ensure)))
       (is (find "reader-port Yubico YubiKey" lines :test #'string=))))
 
-  ;; Action structure tests
-  (format t "~&Action structure:~%")
+  ;; GPG: Action structure tests
+  (format t "~&GPG action structure:~%")
 
   (test gpg-common-actions-returns-two-actions
     (let ((a (gpg-common-actions)))
@@ -133,8 +143,8 @@
   (test probe-smartcard-p-does-not-error
     (is (member (probe-smartcard-p) '(nil t))))
 
-  ;; Custom option tests
-  (format t "~&Custom option fallback:~%")
+  ;; GPG: Custom option tests
+  (format t "~&GPG custom option fallback:~%")
 
   (test gpg-custom-returns-value-when-set
     (setf (feature-custom :security-gpg :keyserver) "hkps://test")
@@ -144,6 +154,88 @@
   (test gpg-custom-returns-nil-when-unset
     (clear-feature-customs)
     (is (null (feature-custom :security-gpg :nonexistent))))
+
+  ;; -----------------------------------------------------------------------
+  ;; Firewall tests
+  ;; -----------------------------------------------------------------------
+
+  (format t "~&Firewall action structure:~%")
+
+  (test firewall-common-actions-returns-two-actions
+    (let ((a (firewall-common-actions)))
+      (is (= 2 (length a)))
+      (is (eq (getf (first a) :action) :package))
+      (is (eq (getf (second a) :action) :service))
+      (is (eq (getf (first a) :target) :firewalld))
+      (is (string= (getf (second a) :target) "firewalld"))))
+
+  (test firewall-common-actions-defaults-to-system-via
+    (is (eq (getf (first (firewall-common-actions)) :via) :system)))
+
+  (test firewall-stow-actions-returns-one-stow-action
+    (let ((a (firewall-stow-actions)))
+      (is (= 1 (length a)))
+      (is (eq (getf (first a) :action) :stow))
+      (is (string= (getf (first a) :to) "/etc/firewalld/"))))
+
+  (test firewall-files-dir-p-returns-nil-in-test-env
+    (is (null (firewall-files-dir-p))))
+
+  (format t "~&Firewall policy zone actions:~%")
+
+  (test firewall-zone-actions-returns-firewall-zone-action
+    (let ((a (firewall-zone-actions "home" '(:ssh :dhcpv6-client) :default t)))
+      (is (= 1 (length a)))
+      (is (eq (getf (first a) :action) :firewall-zone))
+      (is (string= (getf (first a) :target) "home"))
+      (is (getf (first a) :default))
+      (is (equal (getf (first a) :add-services) '(:ssh :dhcpv6-client)))))
+
+  (test firewall-zone-actions-accepts-zone-override
+    (let ((a (firewall-zone-actions "home" '(:ssh) :default nil)))
+      (is (string= (getf (first a) :target) "home"))
+      (is (null (getf (first a) :default)))))
+
+  (test firewall-home-actions-includes-home-zone
+    (let ((a (firewall-home-actions)))
+      (is (= 1 (length a)))
+      (is (string= (getf (first a) :target) "home"))
+      (is (member :ssh (getf (first a) :add-services)))
+      (is (member :mdns (getf (first a) :add-services)))))
+
+  (test firewall-public-actions-includes-public-zone
+    (let ((a (firewall-public-actions)))
+      (is (= 1 (length a)))
+      (is (string= (getf (first a) :target) "public"))
+      (is (member :ssh (getf (first a) :add-services)))
+      (is (not (member :http (getf (first a) :add-services))))))
+
+  (test firewall-server-actions-includes-http-https
+    (let ((a (firewall-server-actions)))
+      (is (= 1 (length a)))
+      (is (string= (getf (first a) :target) "public"))
+      (is (member :ssh (getf (first a) :add-services)))
+      (is (member :http (getf (first a) :add-services)))
+      (is (member :https (getf (first a) :add-services)))))
+
+  (format t "~&Firewall custom option fallback:~%")
+
+  (test firewall-custom-returns-value-when-set
+    (setf (feature-custom :security-firewall :zone) "FedoraWorkstation")
+    (is (string= (feature-custom :security-firewall :zone) "FedoraWorkstation"))
+    (clear-feature-customs))
+
+  (test firewall-custom-returns-nil-when-unset
+    (clear-feature-customs)
+    (is (null (feature-custom :security-firewall :nonexistent))))
+
+  (test firewall-extra-services-merged-via-custom
+    (setf (feature-custom :security-firewall :extra-services) '(:https))
+    (setf (feature-custom :security-firewall :remove-services) '(:ssh))
+    (let ((a (firewall-home-actions)))
+      (is (member :https (getf (first a) :add-services)))
+      (is (not (member :ssh (getf (first a) :add-services))))
+      (clear-feature-customs)))
 
   ;; Run all collected tests
   (dolist (tst (reverse *tests*))

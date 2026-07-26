@@ -2,10 +2,10 @@
 ;;;;
 ;;;; Feature definitions for the :security family.
 ;;;;
-;;;; :security is the umbrella. It requires :security-gpg, which is the
-;;;; concrete sub-feature with selectable providers.  This pattern lets
-;;;; future sub-features (:security-ssh, :security-firewall, etc.) be added
-;;;; independently under the same umbrella.
+;;;; :security is the umbrella. It requires :security-gpg and
+;;;; :security-firewall, which are the concrete sub-features with selectable
+;;;; providers.  This pattern lets future sub-features (:security-ssh,
+;;;; :security-audit, etc.) be added independently under the same umbrella.
 
 (in-package :linacs-security-gpg)
 
@@ -13,10 +13,16 @@
   :description "Security posture management"
   :tags (:security)
   :provides (:security)
-  :requires (:security-gpg))
+  :requires (:security-gpg :security-firewall))
 
 (define-feature :security-gpg
   :description "GnuPG configuration and agent management"
   :tags (:security :crypto)
   :provides (:security-gpg)
+  :requires nil)
+
+(define-feature :security-firewall
+  :description "Firewall policy management via firewalld (nftables backend)"
+  :tags (:security :network)
+  :provides (:security-firewall)
   :requires nil)

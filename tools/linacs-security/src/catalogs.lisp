@@ -1,10 +1,14 @@
 ;;;; src/catalogs.lisp
 ;;;;
-;;;; Catalog entries for the :security-gpg feature.  Pinentry binary paths
-;;;; differ by distribution and are encoded in a dedicated catalog so the
-;;;; providers stay distro-agnostic.
+;;;; Catalog entries for the :security-family features.  Package names and
+;;;; binary paths differ by distribution and are encoded in dedicated
+;;;; catalogs so the providers stay distro-agnostic.
 
 (in-package :linacs-security-gpg)
+
+;; ---------------------------------------------------------------------------
+;; GPG catalogs
+;; ---------------------------------------------------------------------------
 
 (define-catalog :gpg-pinentry
   (:pinentry-curses
@@ -18,9 +22,18 @@
     (:arch . "/usr/bin/pinentry-tty")
     (:debian . "/usr/bin/pinentry-tty")))
 
-;; Add GNUPG to the :packages catalog if not already there
 (register-catalog :packages :gnupg
   '((:fedora . "gnupg2")
     (:ubuntu . "gnupg")
     (:arch . "gnupg")
     (:debian . "gnupg")))
+
+;; ---------------------------------------------------------------------------
+;; Firewall catalogs
+;; ---------------------------------------------------------------------------
+
+(register-catalog :packages :firewalld
+  '((:fedora . "firewalld")
+    (:ubuntu . "firewalld")
+    (:arch . "firewalld")
+    (:debian . "firewalld")))

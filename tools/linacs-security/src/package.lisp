@@ -14,6 +14,9 @@
     #:register-catalog
     #:catalog-lookup
     #:register-fact-prober
+    #:register-action-type
+    #:action-target
+    #:run-privileged
     #:feature-custom
     #:fact
     #:report)
@@ -23,6 +26,7 @@
     #:debug*
     #:error*)
   (:export
+    ;; GPG
     #:gpg-files-dir-p
     #:gpg-common-actions
     #:gpg-stow-actions
@@ -31,4 +35,14 @@
     #:gpg-yubikey-config-lines
     #:gpg-custom
     #:probe-yubikey-p
-    #:probe-smartcard-p))
+    #:probe-smartcard-p
+    ;; Firewall
+    #:firewall-files-dir-p
+    #:firewall-common-actions
+    #:firewall-stow-actions
+    #:firewall-zone-actions
+    #:firewall-home-actions
+    #:firewall-public-actions
+    #:firewall-server-actions
+    #:firewall-custom
+    #:execute-firewall-zone))

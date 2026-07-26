@@ -1,33 +1,34 @@
 ;;;; Example LINACS home definition demonstrating the :security feature.
 ;;;;
-;;;; The plugin registers :security and :security-gpg features with three
-;;;; providers: :gpg-default, :gpg-hardened, and :gpg-yubikey.
-;;;;
-;;;; Stow mode: if files/gpg/ exists in the project root, the providers
-;;;; stow it onto ~/.gnupg/ instead of managing config lines.
+;;;; The plugin registers :security (umbrella), :security-gpg, and
+;;;; :security-firewall with providers for each.
 
 (define-home my-secure-home
   :traits (:prune-explicitly-disabled)
 
-  ;; Auto-select the :security-gpg provider
+  ;; Umbrella — enables GPG + firewall with default providers
   (use-feature :security)
 
-  ;; Explicit provider
+  ;; Or select each sub-feature explicitly
   ;; (use-feature :security-gpg :via :gpg-yubikey)
+  ;; (use-feature :security-firewall :via :firewall-home)
 
-  ;; Conditional on detected hardware:
-  ;;   Probes :yubikey-p (USB vendor ID 0x1050 in sysfs)
-  ;;   and :smartcard-p (gpg --card-status) — both registered by this plugin.
-  ;; (use-feature :security-gpg
-  ;;   :via (cond
-  ;;          ((fact :yubikey-p)   :gpg-yubikey)
-  ;;          ((fact :smartcard-p) :gpg-yubikey)
-  ;;          (t                   :gpg-hardened)))
+  ;; Firewall conditional on facts
+  ;; (use-feature :security-firewall
+  ;;   :via (if (fact :laptop-p) :firewall-public :firewall-home))
 
-  ;; Custom package install method (e.g. Fedora Atomic)
-  ;; (use-feature :security-gpg :custom (:package-via :toolbox))
+  ;; Firewall with custom zone and services
+  ;; (use-feature :security-firewall
+  ;;   :via :firewall-home
+  ;;   :custom (:zone           "FedoraWorkstation"
+  ;;            :extra-services  (:https)
+  ;;            :remove-services (:samba-client)))
 
-  ;; Full customisation
+  ;; Individual port rules compose with provider policy
+  ;; (use-feature :security-firewall :via :firewall-home)
+  ;; (:action :firewall :target "8080" :protocol "tcp" :allow t)
+
+  ;; GPG with custom options
   ;; (use-feature :security-gpg
   ;;   :via :gpg-hardened
   ;;   :custom (:keyserver   "hkps://keys.mailvelope.com"

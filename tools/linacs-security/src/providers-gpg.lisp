@@ -138,6 +138,15 @@ lines a specific provider always adds."
                     :cache-ttl 60
                     :max-cache-ttl 300))))
 
+;;; --- Umbrella provider ----------------------------------------------------
+
+(define-provider :security-default :for :security
+  :default t
+  :description "Umbrella provider for :security — no actions of its own"
+  (lambda (facts)
+    (declare (ignore facts))
+    nil))
+
 ;;; --- Provider bodies (mode switching) -----------------------------------
 
 (defun gpg-provider-body (config-lines-fn)
@@ -148,6 +157,7 @@ otherwise config-lines mode using CONFIG-LINES-FN."
       (append (gpg-common-actions) (funcall config-lines-fn))))
 
 (define-provider :gpg-default :for :security-gpg
+  :default t
   :description "GnuPG with sensible defaults: standard ciphers, 10m cache, OpenPGP keyserver"
   (lambda (facts)
     (declare (ignore facts))

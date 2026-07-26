@@ -1,13 +1,16 @@
 # LINACS Security Plugin
 
-Declarative GPG configuration for your LINACS home environment.
+Declarative GPG and firewall configuration for your LINACS home environment.
 
 ## Features
 
-- **`:security`** — umbrella feature (requires `:security-gpg`)
+- **`:security`** — umbrella (requires `:security-gpg` and `:security-firewall`)
 - **`:security-gpg`** — GnuPG configuration and agent management
+- **`:security-firewall`** — Firewall policy via firewalld (nftables backend)
 
-## Providers
+## GPG
+
+### GPG Providers
 
 | Provider | Description |
 |----------|-------------|
@@ -15,12 +18,9 @@ Declarative GPG configuration for your LINACS home environment.
 | `:gpg-hardened` | Strong s2k parameters, short 1m cache, no version/comments |
 | `:gpg-yubikey` | YubiKey/smartcard: reader-port, disable-ccid, hardened settings |
 
-## Usage
+### GPG Usage
 
 ```lisp
-;; Auto-select (or prompt if multiple providers exist)
-(use-feature :security)
-
 ;; Explicit provider
 (use-feature :security-gpg :via :gpg-hardened)
 
@@ -29,50 +29,12 @@ Declarative GPG configuration for your LINACS home environment.
   :via (if (fact :yubikey-p) :gpg-yubikey :gpg-hardened))
 ```
 
-## Facts
-
-This plugin registers the following facts (auto-probed at LINACS startup):
-
-| Fact | Type | Description |
-|------|------|-------------|
-| `:yubikey-p` | boolean | T when a Yubico USB device (vendor ID 0x1050) detected via sysfs |
-| `:smartcard-p` | boolean | T when `gpg --card-status` reports an OpenPGP smartcard |
-
-```lisp
-;; Fact-driven provider selection
-(use-feature :security-gpg
-  :via (cond
-         ((fact :yubikey-p)   :gpg-yubikey)
-         ((fact :smartcard-p) :gpg-yubikey)
-         (t                   :gpg-hardened)))
-```
-
-### Stow mode
+### GPG Stow mode
 
 If `files/gpg/` exists in your project root, the provider stows it onto
-`~/.gnupg/` instead of managing config lines.  This lets you hand-craft
-your GPG config and have it applied declaratively.
+`~/.gnupg/` instead of managing config lines.
 
-```lisp
-;; Stow mode activates automatically when files/gpg/ is present
-(use-feature :security-gpg)
-```
-
-## Custom Options
-
-All config values have per-provider defaults and may be overridden via
-`:custom`.  Stow mode ignores all custom options (the files are the config).
-
-```lisp
-(use-feature :security-gpg
-  :via :gpg-yubikey
-  :custom (:keyserver   "hkps://keys.mailvelope.com"
-           :cache-ttl   300
-           :pinentry    :pinentry-tty
-           :package-via :toolbox))
-```
-
-### Full option reference
+### GPG Custom Options
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
@@ -88,3 +50,79 @@ All config values have per-provider defaults and may be overridden via
 | `:with-fingerprint` | boolean | `t` | Whether to include `with-fingerprint` in gpg.conf |
 | `:extra-gpg-conf` | list of strings | `nil` | Additional lines appended to gpg.conf |
 | `:extra-gpg-agent-conf` | list of strings | `nil` | Additional lines appended to gpg-agent.conf |
+
+---
+
+## Firewall
+
+### Firewall Providers
+
+| Provider | Zone | Services | Description |
+|----------|------|----------|-------------|
+| `:firewall-home` | `home` | ssh, dhcpv6-client, mdns, samba-client | Workstation on trusted LAN |
+| `:firewall-public` | `public` | ssh | Restrictive, public/untrusted network |
+| `:firewall-server` | `public` | ssh, http, https | Minimal server profile |
+
+### Firewall Usage
+
+```lisp
+;; Umbrella enables both GPG + firewall
+(use-feature :security)
+
+;; Or just firewall with explicit provider
+(use-feature :security-firewall :via :firewall-home)
+
+;; Conditional on environment
+(use-feature :security-firewall
+  :via (if (fact :laptop-p) :firewall-public :firewall-home))
+```
+
+### Firewall Stow mode
+
+If `files/firewalld/` exists in your project root, the provider stows it
+onto `/etc/firewalld/` instead of managing policy programmatically. This
+lets you version-control complete zone XMLs.
+
+### Firewall Custom Options
+
+```lisp
+(use-feature :security-firewall
+  :via :firewall-home
+  :custom (:zone           "FedoraWorkstation"
+           :extra-services  (:https)
+           :remove-services (:samba-client)
+           :package-via    :toolbox))
+```
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `:package-via` | keyword | `:system` | Package install method (`:system`, `:toolbox`) |
+| `:zone` | string | *per-provider* | Override the target firewalld zone name |
+| `:extra-services` | list of keywords | `nil` | Additional services to allow in the zone |
+| `:remove-services` | list of keywords | `nil` | Default services to exclude from the zone |
+
+### Port Rules (Separate from Policy)
+
+For individual port-level rules beyond the provider's service policy,
+use the built-in `:firewall` action type directly in your home definition:
+
+```lisp
+(define-home my-home
+  ;; Provider sets zone and services
+  (use-feature :security-firewall :via :firewall-home)
+
+  ;; Additional port rules compose freely
+  (:action :firewall :target "8080" :protocol "tcp" :allow t)
+  (:action :firewall :target "9090" :protocol "tcp" :allow nil))
+```
+
+---
+
+## Facts
+
+This plugin registers the following facts (auto-probed at LINACS startup):
+
+| Fact | Type | Description |
+|------|------|-------------|
+| `:yubikey-p` | boolean | T when a Yubico USB device (vendor ID 0x1050) detected via sysfs |
+| `:smartcard-p` | boolean | T when `gpg --card-status` reports an OpenPGP smartcard |
