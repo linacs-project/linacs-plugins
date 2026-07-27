@@ -38,7 +38,7 @@ Package :via method can be overridden via :custom:
   (use-feature :security-firewall :custom (:package-via :toolbox))"
   (let ((package-via (firewall-custom :package-via :system)))
     (list
-      (list :action :package :target :firewalld :via package-via)
+      (list :action :package :target :firewalld :via-preference (list package-via))
       (list :action :service :target "firewalld" :enabled t :running t))))
 
 (defun firewall-stow-actions ()

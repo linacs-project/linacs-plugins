@@ -38,7 +38,7 @@ Package :via method can be overridden via :custom:
   (use-feature :security-gpg :custom (:package-via :toolbox))"
   (let ((package-via (gpg-custom :package-via :system)))
     (list
-      (list :action :package :target :gnupg :via package-via)
+      (list :action :package :target :gnupg :via-preference (list package-via))
       (list :action :ensure-dir :target "~/.gnupg/" :mode #o700))))
 
 (defun gpg-stow-actions ()
