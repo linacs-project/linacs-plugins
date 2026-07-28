@@ -1,14 +1,11 @@
 ;;;; src/probe-facts.lisp
 ;;;;
-;;;; Fedora-specific fact probers.  These detect:
-;;;;   *  rpm-ostree presence (for Fedora Atomic)
-;;;;   *  toolbox (or podman) availability (for containerised CLI tools)
-;;;;   *  flatpak availability (for applications)
+;;;; Fedora-specific fact prober -- rpm-ostree presence (for Fedora Atomic).
 ;;;;
 ;;;; Usage:
 ;;;;   (fact :rpm-ostree-p)   -> T if on Fedora with rpm-ostree
-;;;;   (fact :toolbox-p)      -> T if toolbox / podman available
-;;;;   (fact :flatpak-p)      -> T if flatpak available
+;;;;
+;;;; Toolbox, podman, and flatpak detection moved to core facts.lisp.
 
 (in-package :linacs-fedora)
 
@@ -41,24 +38,7 @@ NIL if the file can't be read or doesn't contain ID=."
          (member id '(:fedora :fedora-atomic)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; :toolbox-p  --  toolbox or podman available
-;;; ---------------------------------------------------------------------------
-
-(defun probe-toolbox-p ()
-  (or (which "toolbox")
-      (which "podman")))
-
-;;; ---------------------------------------------------------------------------
-;;; :flatpak-p  --  flatpak available
-;;; ---------------------------------------------------------------------------
-
-(defun probe-flatpak-p ()
-  (which "flatpak"))
-
-;;; ---------------------------------------------------------------------------
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
 (register-fact-prober :rpm-ostree-p #'probe-rpm-ostree-p "linacs-fedora")
-(register-fact-prober :toolbox-p    #'probe-toolbox-p    "linacs-fedora")
-(register-fact-prober :flatpak-p    #'probe-flatpak-p    "linacs-fedora")

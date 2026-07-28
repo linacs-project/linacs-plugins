@@ -13,8 +13,6 @@
     #:catalog-lookup
     #:action-target
     #:fact
-    #:execution-failure
-    #:read-sudo-password
     #:shell-ok-p
     #:run-privileged
     #:which
@@ -26,7 +24,4 @@
     #:error*)
   (:export
     #:probe-rpm-ostree-p
-    #:probe-toolbox-p
-    #:probe-flatpak-p
-    #:execute-toolbox-package
     #:execute-rpm-ostree-package))

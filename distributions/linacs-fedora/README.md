@@ -1,10 +1,8 @@
 # LINACS Fedora Distribution Plugin
 
-This is a LINACS distribution plugin that provides Fedora-specific package
-installation methods as `:via` handlers for the standard `:package` action:
+This is a LINACS distribution plugin that provides a Fedora-specific `:via`
+handler for the standard `:package` action:
 
-- **`:toolbox`** — Install packages in a containerised environment
-  (toolbox / podman) with wrapper scripts in `~/.local/bin/`
 - **`:rpm-ostree`** — Layer packages on immutable Fedora Atomic Desktops
   (requires a reboot)
 
@@ -12,66 +10,35 @@ installation methods as `:via` handlers for the standard `:package` action:
 
 The plugin ships as an ASDF system (`linacs-fedora`).  LINACS discovers it
 automatically at startup (the system's name matches the `linacs-*` convention
-in `discover-plugins`).  Once loaded it registers three facts and two `:via`
-handlers:
+in `discover-plugins`).  Once loaded it registers one fact and one `:via`
+handler:
 
 | Fact | Meaning |
 |------|---------|
 | `:rpm-ostree-p` | `rpm-ostree` is installed on Fedora (atomic or standard) |
-| `:toolbox-p` | `toolbox` or `podman` is on `PATH` |
-| `:flatpak-p` | `flatpak` is on `PATH` |
 
 | `:via` option | handler | Purpose |
 |---------------|---------|---------|
-| `:toolbox` | `execute-toolbox-package` | Install a package inside a toolbox container |
 | `:rpm-ostree` | `execute-rpm-ostree-package` | Layer a package via `rpm-ostree` (Atomic only) |
 
+### Facts moved to core (available without this plugin)
+
+The following facts were historically probed by this plugin but are now
+built into the LINACS core:
+
+| Fact | Meaning |
+|------|---------|
+| `:toolbox-p` | `toolbox` or `podman` is on `PATH` |
+| `:flatpak-p` | `flatpak` is on `PATH` |
+| `:podman-p` | `podman` is on `PATH` |
+| `:appimage-p` | `fusermount` is on `PATH` (FUSE available) |
+| `:in-toolbox-p` | `$TOOLBOX_PATH` is set (running inside a toolbox container) |
+
+The corresponding `:via` handlers (`:toolbox`, `:podman`, `:appimage`,
+`:flatpak`) are also built into core — you do not need this plugin to
+use any of them.
+
 ## Usage
-
-### Toolbox (containerised packages)
-
-The `:toolbox` handler installs packages inside a dedicated toolbox container
-and creates a small shell wrapper in `~/.local/bin/` so the tool is directly
-accessible from your host.
-
-```lisp
-;; Use the default 'linacs' container
-(package :rg :via :toolbox)
-(package :fd-find :via :toolbox)
-
-;; Custom container name
-(package :terraform :via :toolbox :container-name "dev")
-(package :kubectl  :via :toolbox :container-name "dev")
-
-;; Custom wrapper name (overrides the default, which is the target keyword)
-(package :ripgrep :via :toolbox :as "rg")
-```
-
-The container is created automatically on first use.  If it already exists
-it is reused.
-
-**Wrapper scripts** live in `~/.local/bin/` and look like this:
-
-```sh
-#!/bin/sh
-exec toolbox run --container linacs rg "$@"
-```
-
-If you prefer to run commands inside the container manually:
-
-```sh
-toolbox run --container linacs <command> [args ...]
-```
-
-**Removal:**
-
-```lisp
-(package :ripgrep :via :toolbox :disabled t)
-```
-
-This removes the package from the container and deletes the wrapper script.
-
----
 
 ### RPM-OSTree (immutable filesystem layering)
 
@@ -84,9 +51,9 @@ This removes the package from the container and deletes the wrapper script.
 
 - Packages layered via `rpm-ostree` **require a reboot** before they become
   available.  LINACS prints a clear warning but does not enforce the reboot.
-- Prefer `toolbox` or `flatpak` for most software -- `rpm-ostree` is intended
-  for system-level packages (drivers, `libvirt`, containers) that need to be
-  on the host.
+- Prefer `toolbox` or `flatpak` (both available from core without any
+  plugin) for most software — `rpm-ostree` is intended for system-level
+  packages (drivers, `libvirt`, containers) that need to be on the host.
 
 **Removal:**
 
@@ -100,14 +67,14 @@ This removes the package from the container and deletes the wrapper script.
 
 ```lisp
 (define-home my-home
-  ;; CLI tools: use toolbox when available
+  ;; CLI tools: use toolbox when available (core fact, no plugin needed)
   (when (fact :toolbox-p)
     (package :rg :via :toolbox)
     (package :jq :via :toolbox))
-  ;; System packages: use rpm-ostree only on Atomic
+  ;; System packages: use rpm-ostree only on Atomic  (requires this plugin)
   (when (fact :rpm-ostree-p)
     (package :docker :via :rpm-ostree))
-  ;; GUI apps: flatpak is primary
+  ;; GUI apps: flatpak is primary (core via, no plugin needed)
   (package "org.videolan.VLC" :via :flatpak))
 ```
 
@@ -115,79 +82,41 @@ This removes the package from the container and deletes the wrapper script.
 
 ### Comparison with other methods
 
-| Method | Use case | Reboot? | Notes |
-|--------|----------|---------|-------|
-| **`:via :toolbox`** | CLI tools, development | No | Creates container, wrapper scripts in `~/.local/bin/`; package name resolved through the `:packages` catalog |
-| **`:via :rpm-ostree`** | System-level packages | Yes | Fedora Atomic only, uses immutable filesystem; catalog-resolved |
-| **`:via :flatpak`** | GUI applications | No | Best for GUI apps -- configured in `files/etc/` |
-| **`:via :system` (dnf)** | Standard Fedora | No | For standard (non-Atomic) Fedora systems |
+| Method | Use case | Reboot? | Where it lives |
+|--------|----------|---------|----------------|
+| **`:via :toolbox`** | CLI tools, development | No | Core — no plugin needed |
+| **`:via :rpm-ostree`** | System-level packages | Yes | This plugin |
+| **`:via :flatpak`** | GUI applications | No | Core — no plugin needed |
+| **`:via :system` (dnf)** | Standard Fedora | No | Core — no plugin needed |
 
 ---
 
 ### Best practices
 
-1. **Prefer `:toolbox` for CLI tools** -- it is simple, needs no reboot, and
-   keeps the host clean.
-2. **Use `:flatpak` for GUI apps** -- this is the primary application story
-   on Fedora Atomic.
+1. **Prefer `:toolbox` for CLI tools** (core) — it is simple, needs no reboot,
+   and keeps the host clean.
+2. **Use `:flatpak` for GUI apps** (core) — this is the primary application
+   story on Fedora Atomic.
 3. **Reserve `:rpm-ostree` for things that genuinely need to live on the
-   host** -- drivers, container engines, `libvirtd`.
-4. **Reboot after `rpm-ostree` changes** -- LINACS warns you, but only you
+   host** — drivers, container engines, `libvirtd`.
+4. **Reboot after `rpm-ostree` changes** — LINACS warns you, but only you
    can actually reboot.
-5. **Custom container names with `:container-name`** -- use a separate
-   container per toolchain (e.g. `"dev"`, `"ops"`, `"data"`).
-
----
-
-### Tips
-
-- **Wrapper script name**: if the binary inside the package has a different
-  name than the package itself (e.g. `ripgrep` -> `rg`, `fd-find` -> `fd`),
-  pass `:as "actual-binary-name"`.
-- **Host `PATH`**: make sure `~/.local/bin/` is on your `PATH`.  Most modern
-  shells add it automatically; if not, add `export PATH="$HOME/.local/bin:$PATH"`
-  to your shell config.
-- **Multiple containers**: each named container is independent -- packages
-  installed in one are not visible from another.
 
 ---
 
 ## Requirements
 
-- Fedora Linux >= 36
-- `toolbox` or `podman` (pre-installed on Fedora Atomic Desktops)
+- Fedora Linux >= 36 (Atomic edition for `rpm-ostree`)
 - `rpm-ostree` (pre-installed on Fedora Atomic Desktops)
 
 ## What is NOT in this plugin
 
-- **Flatpak support** is already part of LINACS core (`:via :flatpak`).
-- **Automatic toolbox / podman fallback** -- the user must explicitly choose
-  the method by using `:via :toolbox` or `:via :rpm-ostree` in their home
-  definition.
-- **Container cleanup** -- containers are created once and reused; no
+- **Toolbox/Podman/Flatpak/AppImage support** — all built into LINACS core.
+  You don't need this plugin for any of them.
+- **Container cleanup** — containers are created once and reused; no
   automatic removal.
 
 ## Troubleshooting
-
-**Container creation fails:**
-```
-Error: toolbox create failed
-```
-Check that `toolbox` is installed and that you have permission to run
-containers:
-```sh
-toolbox --version
-podman --version
-```
-
-**Package not found inside container:**
-```
-Error: dnf install inside the toolbox container failed
-```
-The package may not be available in the default Fedora repos.  Verify:
-```sh
-toolbox run --container linacs dnf search <name>
-```
 
 **rpm-ostree operation fails:**
 ```
@@ -199,9 +128,8 @@ the `wheel` group to layer packages:
 sudo rpm-ostree status
 ```
 
-**Wrapper script not created:**
-Create `~/.local/bin/` manually if it does not exist, or check the directory
-permissions.
+<!-- Note: toolbox-related troubleshooting moved to
+     linacs/docs/user-manual.md §5.7 (the toolbox/podman via handler section). -->
 
 ---
 
@@ -209,5 +137,4 @@ permissions.
 
 - [LINACS core](../../linacs/README.md)
 - [Fedora Atomic Desktops](https://docs.fedoraproject.org/en-US/atomic-desktops/)
-- [Toolbox](https://docs.fedoraproject.org/en-US/atomic-desktops/toolbox/)
 - [RPM-OSTree](https://coreos.github.io/rpm-ostree/)
