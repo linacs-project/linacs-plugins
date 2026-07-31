@@ -144,10 +144,12 @@ Or from a REPL:
   keeps working even if LINACS refactors its own internals.
 - **Every action needs a real identity.** LINACS's action-identity
   fallback is `(type . target)` — one field.  `:kde-config`'s real
-  uniqueness is three fields wide (file, group, key), so this plugin
-  folds all three into `:target` itself as one composite, readable
-  string (`"kdeglobals [KDE] SingleClick"`) rather than trying to extend
-  LINACS's identity computation, which has no plugin hook for that anyway.
+  uniqueness is three fields wide (file, group, key).  LINACS lets an
+  action type supply its own identity via `register-action-type`'s
+  `:identity` keyword, but this plugin instead folds all three fields
+  into `:target` as one composite, readable string
+  (`"kdeglobals [KDE] SingleClick"`) — the identity then reads the same
+  in plans, conflict reports, and error messages.
 - **Import your DSL sugar into `:linacs.core` explicitly, once, by name.**
   `home.lisp` is always read in `:linacs.core`'s package; without the
   `import` at the end of `src/kde-plasma.lisp`, every user of this

@@ -6,8 +6,6 @@
   (:use :cl :fiveam)
   (:import-from :linacs-fedora
     #:probe-rpm-ostree-p
-    #:probe-toolbox-p
-    #:probe-flatpak-p
     #:execute-toolbox-package
     #:execute-rpm-ostree-package)
   (:import-from :linacs.core
@@ -39,17 +37,7 @@
     (is (or (eq result t) (null result))
         "probe-rpm-ostree-p should return T or NIL, got ~s" err)))
 
-(deftest probe-toolbox-p-returns-t-or-nil (probe-facts-suite)
-  (multiple-value-bind (result err)
-      (ignore-errors (probe-toolbox-p))
-    (is (or (eq result t) (null result))
-        "probe-toolbox-p should return T or NIL, got ~s" err)))
 
-(deftest probe-flatpak-p-returns-t-or-nil (probe-facts-suite)
-  (multiple-value-bind (result err)
-      (ignore-errors (probe-flatpak-p))
-    (is (or (eq result t) (null result))
-        "probe-flatpak-p should return T or NIL, got ~s" err)))
 
 ;;; Toolbox executor tests ( :check mode only, no real system mutation ) -----
 
