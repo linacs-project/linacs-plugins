@@ -76,6 +76,12 @@ At load time, it registers components with LINACS's global registries:
 
 ;; Register a pipeline hook
 (register-pipeline-hook :after-resolve #'my-hook)
+
+;; Declare that your new action type's executor needs sudo
+(register-sudo-requiring-action-type :my-privileged-action)
+
+;; Declare a :via that never needs sudo
+(register-non-privileged-package-via '(:via :pip))
 ```
 
 Key conventions (see the KDE Plasma plugin's README for a detailed treatment):
