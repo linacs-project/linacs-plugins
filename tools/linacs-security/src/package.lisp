@@ -15,6 +15,7 @@
     #:catalog-lookup
     #:register-fact-prober
     #:register-action-type
+    #:register-sudo-requiring-action-type
     #:action-target
     #:run-privileged
     #:feature-custom

@@ -78,3 +78,4 @@ Parses `id -nG <NAME>` output."
 
 (register-action-type :membership #'execute-membership
   :description "Ensure a user belongs to one or more supplementary groups")
+(register-sudo-requiring-action-type :membership)

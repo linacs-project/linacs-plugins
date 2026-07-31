@@ -5,9 +5,7 @@
 (defpackage :linacs-fedora-demo
   (:use :cl)
   (:import-from :linacs-fedora
-    #:probe-rpm-ostree-p
-    #:probe-toolbox-p
-    #:probe-flatpak-p)
+    #:probe-rpm-ostree-p)
   (:import-from :linacs.core #:fact))
 
 (in-package :linacs-fedora-demo)
@@ -16,8 +14,8 @@
   "Print current detection status and example usage."
   (format t "~&=== LINACS Fedora Plugin  ---  Facts ===~%")
   (format t "~%  :rpm-ostree-p   ~a~%" (probe-rpm-ostree-p))
-  (format t "  :toolbox-p      ~a~%" (probe-toolbox-p))
-  (format t "  :flatpak-p      ~a~%" (probe-flatpak-p))
+  (format t "  :toolbox-p      ~a~%" (fact :toolbox-p))
+  (format t "  :flatpak-p      ~a~%" (fact :flatpak-p))
 
   (format t "~%  (also available via (fact :rpm-ostree-p) etc. inside a home definition)~%")
 

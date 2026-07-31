@@ -1,11 +1,14 @@
 ;;;; src/probe-facts.lisp
 ;;;;
-;;;; Fedora-specific fact prober -- rpm-ostree presence (for Fedora Atomic).
+;;;; Fedora-specific fact probers.  These detect:
+;;;;   *  rpm-ostree presence (for Fedora Atomic)
+;;;;
+;;;; Note: :toolbox-p, :flatpak-p, :podman-p, and :appimage-p are probed
+;;;; by core facts.lisp since v1.1.0, so this plugin does not need to
+;;;; register them any more.
 ;;;;
 ;;;; Usage:
 ;;;;   (fact :rpm-ostree-p)   -> T if on Fedora with rpm-ostree
-;;;;
-;;;; Toolbox, podman, and flatpak detection moved to core facts.lisp.
 
 (in-package :linacs-fedora)
 

@@ -124,7 +124,7 @@
       (is (eq (getf (second a) :action) :ensure-dir))))
 
   (test gpg-common-actions-defaults-to-system-via
-    (is (eq (getf (first (gpg-common-actions)) :via) :system)))
+    (is (equal (getf (first (gpg-common-actions)) :via-preference) '(:system))))
 
   (test gpg-stow-actions-returns-one-stow-action
     (let ((a (gpg-stow-actions)))
@@ -170,7 +170,7 @@
       (is (string= (getf (second a) :target) "firewalld"))))
 
   (test firewall-common-actions-defaults-to-system-via
-    (is (eq (getf (first (firewall-common-actions)) :via) :system)))
+    (is (equal (getf (first (firewall-common-actions)) :via-preference) '(:system))))
 
   (test firewall-stow-actions-returns-one-stow-action
     (let ((a (firewall-stow-actions)))

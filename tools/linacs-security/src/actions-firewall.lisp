@@ -85,3 +85,4 @@ Signals an error if firewall-cmd is not available."
 
 (register-action-type :firewall-zone #'execute-firewall-zone
   :description "Configure a firewalld zone: set as default, add services")
+(register-sudo-requiring-action-type :firewall-zone)
