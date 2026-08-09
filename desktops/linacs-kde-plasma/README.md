@@ -137,11 +137,10 @@ Or from a REPL:
 
 ## Design notes for anyone writing their own plugin
 
-- **Depend only on the exported surface.** This plugin
-  `:import-from`s `:linacs.core` for only the symbols it actually uses
-  (`register-action-type`, `action-target`, `execution-failure`, `report`,
-  `*current-home-actions*`).  Depending only on the public API means it
-  keeps working even if LINACS refactors its own internals.
+- **Depend only on the exported surface.** This plugin's `defpackage` uses
+  `(:use :cl :linacs.api)` — the stable, documented public API package — and
+  never reaches into `:linacs.core` internals.  Depending only on the public
+  API means it keeps working even if LINACS refactors its own internals.
 - **Every action needs a real identity.** LINACS's action-identity
   fallback is `(type . target)` — one field.  `:kde-config`'s real
   uniqueness is three fields wide (file, group, key).  LINACS lets an
@@ -150,8 +149,8 @@ Or from a REPL:
   into `:target` as one composite, readable string
   (`"kdeglobals [KDE] SingleClick"`) — the identity then reads the same
   in plans, conflict reports, and error messages.
-- **Import your DSL sugar into `:linacs.core` explicitly, once, by name.**
-  `home.lisp` is always read in `:linacs.core`'s package; without the
+- **Import your DSL sugar into `:linacs.api` explicitly, once, by name.**
+  `home.lisp` is always read in `:linacs.api`'s package; without the
   `import` at the end of `src/kde-plasma.lisp`, every user of this
   plugin would need `(linacs-kde-plasma:kde-config ...)` or their own
   `use-package`.  `import` only succeeds if the target package has no

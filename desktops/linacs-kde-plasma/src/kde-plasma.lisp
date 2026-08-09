@@ -120,7 +120,7 @@ action. One key per call; for several keys, write several calls. FILE,
 GROUP, and KEY must be literal strings (or, for GROUP, a literal list of
 strings for a nested ini group) known at macroexpansion time -- the same
 literal-data rule as every other home-level DSL form (LINACS's own
-docs/04-reference.md §5); compute them at runtime from a provider
+docs/user-manual.md §5); compute them at runtime from a provider
 function instead if you need to.
 
 For a NESTED group ([services][Alacritty.desktop] rather than a flat

@@ -87,15 +87,18 @@ At load time, it registers components with LINACS's global registries:
 Key conventions (see the KDE Plasma plugin's README for a detailed treatment):
 
 - **Depend only on LINACS's exported surface.** Import only the symbols you
-  need from `:linacs.core`. The public API is stable across LINACS versions.
+  need from `:linacs.api`. The public API is stable across LINACS versions.
 - **Give every action a real identity.** LINACS deduplicates by identity.
   The default is `(type . target)` — one field.  If your action type's
   uniqueness spans multiple fields, supply an `:identity` function to
   `register-action-type` (or, if you prefer a human-readable identity,
   fold them into the `:target` as a composite string).
-- **Export your DSL macros into `:linacs.core` explicitly.**
-  `home.lisp` is read in the `:linacs.core` package; import your macros there
-  so users write `(kde-config ...)` not `(kde:kde-config ...)`.
+- **Import your DSL macros into `:linacs.api` explicitly.**
+  Project files (`home.lisp`, `features/`, `providers/`, ...) are read in the
+  `:linacs.api` package; import your macros there so users write
+  `(kde-config ...)` not `(kde:kde-config ...)`. The KDE plugin does this at
+  the end of `kde-plasma.lisp`:
+  `(import '(linacs-kde-plasma:kde-config linacs-kde-plasma:kde-apply) :linacs.api)`.
 
 ## Design principles
 
