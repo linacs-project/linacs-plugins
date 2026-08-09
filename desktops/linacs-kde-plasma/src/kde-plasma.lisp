@@ -41,10 +41,9 @@
 ;;;; and for the :copy-file + :command recipe that covers it instead.
 
 ;;; The package definition lives in its own file (package.lisp) so that
-;;; ASDF can compile it first, before the rest of the plugin -- see the
-;;; Fedora plugin's package.lisp for why (:use :linacs.core) would fail
-;;; (hint: :linacs.core shadows CL:PACKAGE and CL:DIRECTORY, causing a
-;;; name-conflict).
+;;; ASDF can compile it first, before the rest of the plugin. It gets its
+;;; whole surface from the :linacs.api public API package, so it never
+;;; reaches into :linacs.core internals.
 
 (in-package :linacs-kde-plasma)
 
@@ -143,7 +142,7 @@ LINACS's own COMMAND/CLONE/etc.)"
     (let ((action (list* :action :kde-config :target target
                          :file file :group group :key key :value value
                          (append opts (list :priority :user :source "plugin:kde-config")))))
-      `(push ',action linacs.core:*current-home-actions*))))
+      `(push ',action linacs.api:*current-home-actions*))))
 
 ;;; -------------------------- Tier 2: :kde-apply -------------------------
 
@@ -198,18 +197,18 @@ literal-data reason as KDE-CONFIG above. OPTS accepts the usual extras
 why :depends-on's value must NOT be quoted here."
   (let ((action (list* :action :kde-apply :target aspect :value value
                        (append opts (list :priority :user :source "plugin:kde-apply")))))
-    `(push ',action linacs.core:*current-home-actions*)))
+    `(push ',action linacs.api:*current-home-actions*)))
 
 ;;; --------------------------------------------------------------------------
 ;;; Make KDE-CONFIG and KDE-APPLY usable unqualified from home.lisp, the
 ;;; same way a built-in DSL form (COMMAND, CLONE, STOW, ...) is. home.lisp
-;;; is always read in the :linacs.core package, so without this, a project
+;;; is always read in the :linacs.api package, so without this, a project
 ;;; would have to write (linacs-kde-plasma:kde-config ...) every time, or add
 ;;; its own (use-package :linacs-kde-plasma) -- neither of which any built-in
-;;; form requires. IMPORT is safe here specifically because :linacs.core has
+;;; form requires. IMPORT is safe here specifically because :linacs.api has
 ;;; no pre-existing KDE-CONFIG/KDE-APPLY symbol of its own to collide
 ;;; with; a plugin importing a name that's already taken would signal a
 ;;; name-conflict error instead, which is exactly the protection you'd
 ;;; want if two plugins ever picked the same name.
 
-(import '(linacs-kde-plasma:kde-config linacs-kde-plasma:kde-apply) :linacs.core)
+(import '(linacs-kde-plasma:kde-config linacs-kde-plasma:kde-apply) :linacs.api)

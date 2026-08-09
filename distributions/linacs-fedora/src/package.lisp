@@ -1,27 +1,15 @@
 ;;;; src/package.lisp
 ;;;;
-;;;; Package definition for the linacs-fedora distribution plugin.  This
-;;;; defines its own package (not :linacs.core) and imports only the
-;;;; symbols it needs from the LINACS core -- see src/kde-plasma.lisp in
-;;;; the linacs-kde-plasma plugin for why (:use :linacs.core) would fail.
+;;;; Package definition for the linacs-fedora distribution plugin.
+;;;;
+;;;; This defines its own package (not :linacs.core) and gets its entire
+;;;; surface from :linacs.api -- the stable, documented public API package
+;;;; -- rather than hand-importing from :linacs.core. (:use :cl :linacs.api)
+;;;; never conflicts with CL because :linacs.api deliberately does NOT
+;;;; export the two DSL macros that shadow CL names (PACKAGE, DIRECTORY).
 
 (defpackage :linacs-fedora
-  (:use :cl)
-  (:import-from :linacs.core
-    #:register-fact-prober
-    #:register-package-via-handler
-    #:catalog-lookup
-    #:action-target
-    #:fact
-    #:shell-ok-p
-    #:run-privileged
-    #:which
-    #:report)
-  (:import-from :linacs.log
-    #:info
-    #:warn*
-    #:debug*
-    #:error*)
+  (:use :cl :linacs.api)
   (:export
     #:probe-rpm-ostree-p
     #:execute-rpm-ostree-package))
