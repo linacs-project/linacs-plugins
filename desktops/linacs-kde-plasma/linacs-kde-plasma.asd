@@ -8,8 +8,9 @@
 ;;;; registered with ASDF via the usual Quicklisp/source-registry mechanism.
 ;;;;
 ;;;; Once loaded, the kde-config and kde-apply macros are usable directly
-;;;; in any home definition without a package prefix -- the plugin imports
-;;;; them into :linacs.core at load time.
+;;;; in any home definition without a package prefix -- DEFINE-DSL-FORM
+;;;; registers them into :linacs.api at load time (no-clobber conflict check
+;;;; included).
 ;;;;
 ;;;;   (kde-config "kdeglobals" "KDE" "SingleClick" "true")
 ;;;;   (kde-apply :desktop-theme "breeze-dark")

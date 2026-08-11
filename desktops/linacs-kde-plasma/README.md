@@ -149,10 +149,12 @@ Or from a REPL:
   into `:target` as one composite, readable string
   (`"kdeglobals [KDE] SingleClick"`) — the identity then reads the same
   in plans, conflict reports, and error messages.
-- **Import your DSL sugar into `:linacs.api` explicitly, once, by name.**
-  `home.lisp` is always read in `:linacs.api`'s package; without the
-  `import` at the end of `src/kde-plasma.lisp`, every user of this
-  plugin would need `(linacs-kde-plasma:kde-config ...)` or their own
-  `use-package`.  `import` only succeeds if the target package has no
-  conflicting symbol of the same name already — exactly the protection
-  you want if two plugins ever pick the same name.
+- **Register home-level macros with `define-dsl-form`, not a manual `import`.**
+  `home.lisp` is always read in `:linacs.api`'s package, so a plugin's home
+  macros need to be reachable there. `define-dsl-form` does this in one
+  step: it DEFMACROs `kde-config`/`kde-apply` in the plugin package,
+  conflict-checks the name in `:linacs.api`, and imports it — so users
+  write `(kde-config ...)` with no prefix and no `use-package`. If two
+  plugins ever pick the same name, it signals `DSL-FORM-CONFLICT`
+  (abort-only) rather than silently shadowing, exactly the protection the
+  old hand-rolled `(import '(...) :linacs.api)` half-provided.

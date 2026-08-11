@@ -93,12 +93,27 @@ Key conventions (see the KDE Plasma plugin's README for a detailed treatment):
   uniqueness spans multiple fields, supply an `:identity` function to
   `register-action-type` (or, if you prefer a human-readable identity,
   fold them into the `:target` as a composite string).
-- **Import your DSL macros into `:linacs.api` explicitly.**
+- **Register home-level DSL macros with `define-dsl-form`.**
   Project files (`home.lisp`, `features/`, `providers/`, ...) are read in the
-  `:linacs.api` package; import your macros there so users write
-  `(kde-config ...)` not `(kde:kde-config ...)`. The KDE plugin does this at
-  the end of `kde-plasma.lisp`:
-  `(import '(linacs-kde-plasma:kde-config linacs-kde-plasma:kde-apply) :linacs.api)`.
+  `:linacs.api` package. Define a macro a user should write as `(kde-config ...)`
+  (not `(kde:kde-config ...)`) with `define-dsl-form` — it DEFMACROs the form
+  in your plugin package and registers it into `:linacs.api` in one step,
+  conflict-checking the name first:
+
+  ```lisp
+  (define-dsl-form kde-config (file group key value &rest opts)
+    ...)
+  ```
+
+  If the name is already registered (a core form like `file`, or another
+  plugin's macro), `define-dsl-form` signals `dsl-form-conflict` (abort-only,
+  no silent winner) before anything is redefined — the same no-clobber rule
+  as fact probers. For the common `(target &rest opts)` action-macro shape,
+  `define-action-macro` registers the same way. The old hand-rolled
+  `(import '(...) :linacs.api)` pattern is no longer needed; the KDE plugin
+  migrated to `define-dsl-form`. See also `linacs list` — registered DSL
+  forms are listed there alongside features, providers, catalogs, and action
+  types.
 
 ## Design principles
 

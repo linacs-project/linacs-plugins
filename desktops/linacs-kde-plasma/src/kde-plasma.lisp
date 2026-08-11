@@ -114,7 +114,7 @@ exactly what we want)."
 (register-action-type :kde-config #'execute-kde-config
   :description "Set one KDE/Plasma INI key via kwriteconfig6, checked via kreadconfig6 -- no sudo, session-scoped")
 
-(defmacro kde-config (file group key value &rest opts)
+(define-dsl-form kde-config (file group key value &rest opts)
   "(kde-config \"kdeglobals\" \"KDE\" \"SingleClick\" \"true\") -> :kde-config
 action. One key per call; for several keys, write several calls. FILE,
 GROUP, and KEY must be literal strings (or, for GROUP, a literal list of
@@ -188,7 +188,7 @@ entry -- KDE has no plasma-apply-icontheme; set the icon theme via
 (register-action-type :kde-apply #'execute-kde-apply
   :description "Apply a Plasma theme/color-scheme/cursor/wallpaper aspect via the matching plasma-apply-* tool")
 
-(defmacro kde-apply (aspect value &rest opts)
+(define-dsl-form kde-apply (aspect value &rest opts)
   "(kde-apply :desktop-theme \"breeze-dark\") -> :kde-apply action. ASPECT
 must be a literal keyword (one of :lookandfeel :desktop-theme
 :color-scheme :cursor :wallpaper), VALUE a literal string, for the same
@@ -200,15 +200,13 @@ why :depends-on's value must NOT be quoted here."
     `(push ',action linacs.api:*current-home-actions*)))
 
 ;;; --------------------------------------------------------------------------
-;;; Make KDE-CONFIG and KDE-APPLY usable unqualified from home.lisp, the
-;;; same way a built-in DSL form (COMMAND, CLONE, STOW, ...) is. home.lisp
-;;; is always read in the :linacs.api package, so without this, a project
-;;; would have to write (linacs-kde-plasma:kde-config ...) every time, or add
-;;; its own (use-package :linacs-kde-plasma) -- neither of which any built-in
-;;; form requires. IMPORT is safe here specifically because :linacs.api has
-;;; no pre-existing KDE-CONFIG/KDE-APPLY symbol of its own to collide
-;;; with; a plugin importing a name that's already taken would signal a
-;;; name-conflict error instead, which is exactly the protection you'd
-;;; want if two plugins ever picked the same name.
-
-(import '(linacs-kde-plasma:kde-config linacs-kde-plasma:kde-apply) :linacs.api)
+;;; KDE-CONFIG and KDE-APPLY are defined with DEFINE-DSL-FORM above, which
+;;; registers them -- registrant, source, and no-clobber conflict check in
+;;; one step -- and imports them into :linacs.api so they are usable
+;;; unqualified from home.lisp, the same way a built-in DSL form (COMMAND,
+;;; CLONE, STOW, ...) is. home.lisp is always read in the :linacs.api
+;;; package, so without this registration a project would have to write
+;;; (linacs-kde-plasma:kde-config ...) every time, or add its own
+;;; (use-package :linacs-kde-plasma) -- neither of which any built-in form
+;;; requires. If another plugin ever picks the same name, REGISTER-DSL-FORM
+;;; signals DSL-FORM-CONFLICT (abort-only) rather than silently shadowing.
