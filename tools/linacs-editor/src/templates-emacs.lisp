@@ -1,7 +1,7 @@
 ;;; src/templates-emacs.lisp
 ;;;
 ;;; Generated starter config for ~/.emacs.d/ when no git repo or
-;;; files/emacs/ directory is available.
+;;; emacs/ directory (under the asset root) is available.
 
 (in-package :linacs-editor)
 

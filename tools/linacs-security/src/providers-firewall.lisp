@@ -1,15 +1,15 @@
 ;;;; src/providers-firewall.lisp
 ;;;;
 ;;;; Providers for the :security-firewall feature.  Each provider detects
-;;;; whether files/firewalld/ exists in the project root and switches
-;;;; accordingly:
+;;;; whether firewalld/ exists under the asset root (default: the project
+;;;; root) and switches accordingly:
 ;;;;
-;;;;   Stow mode (files/firewalld/ exists):
+;;;;   Stow mode (firewalld/ exists):
 ;;;;     - Install firewalld package
 ;;;;     - Enable and start firewalld.service
-;;;;     - Stow files/firewalld/ onto /etc/firewalld/
+;;;;     - Stow firewalld/ onto /etc/firewalld/
 ;;;;
-;;;;   Policy mode (no files/firewalld/):
+;;;;   Policy mode (no firewalld/):
 ;;;;     - Install firewalld package
 ;;;;     - Enable and start firewalld.service
 ;;;;     - Set default zone and add allowed services via :firewall-zone
@@ -28,9 +28,10 @@
 ;;; --- Project state helpers -----------------------------------------------
 
 (defun firewall-files-dir-p ()
-  "True when files/firewalld/ exists as a directory under the project root."
+  "True when firewalld/ exists as a directory under the asset root
+(default: the project root; a home may lift it via :asset-root)."
   (uiop:directory-exists-p
-    (merge-pathnames "files/firewalld/" (uiop:ensure-directory-pathname *project-root*))))
+    (merge-pathnames "firewalld/" (uiop:ensure-directory-pathname *asset-root*))))
 
 (defun firewall-common-actions ()
   "Actions shared by all firewall providers regardless of mode.
@@ -42,7 +43,7 @@ Package :via method can be overridden via :custom:
       (list :action :service :target "firewalld" :enabled t :running t))))
 
 (defun firewall-stow-actions ()
-  "Actions for stow mode: symlink files/firewalld/ onto /etc/firewalld/."
+  "Actions for stow mode: symlink firewalld/ onto /etc/firewalld/."
   (list
     (list :action :stow :target "firewalld" :to "/etc/firewalld/")))
 
@@ -89,8 +90,8 @@ Zone: public, Services: ssh, http, https."
 ;;; --- Provider bodies (mode switching) ------------------------------------
 
 (defun firewall-provider-body (policy-actions-fn)
-  "Common body for all firewall providers: stow mode if files/firewalld/
-exists, otherwise policy mode using POLICY-ACTIONS-FN."
+  "Common body for all firewall providers: stow mode if firewalld/ exists
+under the asset root, otherwise policy mode using POLICY-ACTIONS-FN."
   (if (firewall-files-dir-p)
       (append (firewall-common-actions) (firewall-stow-actions))
       (append (firewall-common-actions) (funcall policy-actions-fn))))

@@ -1,13 +1,14 @@
 ;;; src/providers-neovim.lisp
 ;;;
 ;;; :neovim provider for the :editor feature with three configuration
-;;; modes: clone git repo, stow files/nvim/, or generate starter init.lua.
+;;; modes: clone git repo, stow nvim/ under the asset root, or generate
+;;; starter init.lua.
 
 (in-package :linacs-editor)
 
 (define-provider :neovim :for :editor
   :description
-  "Neovim: clone git repo, stow files/nvim, or generate starter init.lua"
+  "Neovim: clone git repo, stow nvim, or generate starter init.lua"
   (lambda (facts)
     (declare (ignore facts))
     (let* ((config-url      (feature-custom :editor :url))

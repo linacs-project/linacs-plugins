@@ -1,14 +1,15 @@
 ;;;; src/providers.lisp
 ;;;;
 ;;;; Providers for the :security-gpg feature.  Each provider detects whether
-;;;; files/gpg/ exists in the project root and switches accordingly:
+;;;; gpg/ exists under the asset root (default: the project root) and
+;;;; switches accordingly:
 ;;;;
-;;;;   Stow mode (files/gpg/ exists):
+;;;;   Stow mode (gpg/ exists):
 ;;;;     - Install gnupg package
 ;;;;     - Ensure ~/.gnupg/ exists with mode 700
-;;;;     - Stow files/gpg/ onto ~/.gnupg/
+;;;;     - Stow gpg/ onto ~/.gnupg/
 ;;;;
-;;;;   Config-lines mode (no files/gpg/):
+;;;;   Config-lines mode (no gpg/):
 ;;;;     - Install gnupg package
 ;;;;     - Ensure ~/.gnupg/ exists with mode 700
 ;;;;     - Ensure specific config lines in gpg.conf and gpg-agent.conf
@@ -28,9 +29,10 @@
 ;;; --- Project state helpers -----------------------------------------------
 
 (defun gpg-files-dir-p ()
-  "True when files/gpg/ exists as a directory under the project root."
+  "True when gpg/ exists as a directory under the asset root (default: the
+project root; a home may lift it via :asset-root)."
   (uiop:directory-exists-p
-    (merge-pathnames "files/gpg/" (uiop:ensure-directory-pathname *project-root*))))
+    (merge-pathnames "gpg/" (uiop:ensure-directory-pathname *asset-root*))))
 
 (defun gpg-common-actions ()
   "Actions shared by all GPG providers regardless of mode.
@@ -42,7 +44,7 @@ Package :via method can be overridden via :custom:
       (list :action :ensure-dir :target "~/.gnupg/" :mode #o700))))
 
 (defun gpg-stow-actions ()
-  "Actions for stow mode: symlink files/gpg/ onto ~/.gnupg/."
+  "Actions for stow mode: symlink gpg/ onto ~/.gnupg/."
   (list
     (list :action :stow :target "gpg" :to "~/.gnupg/")))
 
@@ -150,8 +152,8 @@ lines a specific provider always adds."
 ;;; --- Provider bodies (mode switching) -----------------------------------
 
 (defun gpg-provider-body (config-lines-fn)
-  "Common body for all GPG providers: stow mode if files/gpg/ exists,
-otherwise config-lines mode using CONFIG-LINES-FN."
+  "Common body for all GPG providers: stow mode if gpg/ exists under the
+asset root, otherwise config-lines mode using CONFIG-LINES-FN."
   (if (gpg-files-dir-p)
       (append (gpg-common-actions) (gpg-stow-actions))
       (append (gpg-common-actions) (funcall config-lines-fn))))

@@ -1,7 +1,7 @@
 ;;; src/templates-neovim.lisp
 ;;;
 ;;; Generated starter config for ~/.config/nvim/ when no git repo or
-;;; files/nvim/ directory is available.
+;;; nvim/ directory (under the asset root) is available.
 
 (in-package :linacs-editor)
 

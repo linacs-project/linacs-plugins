@@ -1,14 +1,15 @@
 ;;; src/providers-emacs.lisp
 ;;;
 ;;; :emacs provider for the :editor feature with three configuration
-;;; modes: clone git repo, stow files/emacs/, or generate starter config.
+;;; modes: clone git repo, stow emacs/ under the asset root, or generate
+;;; starter config.
 
 (in-package :linacs-editor)
 
 (define-provider :emacs :for :editor
   :default t
   :description
-  "GNU Emacs: clone git repo, stow files/emacs, or generate starter config"
+  "GNU Emacs: clone git repo, stow emacs, or generate starter config"
   (lambda (facts)
     (declare (ignore facts))
     (let* ((config-url  (feature-custom :editor :url))

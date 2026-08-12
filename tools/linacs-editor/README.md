@@ -8,8 +8,8 @@ each supporting three configuration modes.
 
 | Provider | Description |
 |----------|-------------|
-| `:emacs` | GNU Emacs — clone git repo, stow `files/emacs/`, or generate starter init.el |
-| `:neovim` | Neovim — clone git repo, stow `files/nvim/`, or generate starter init.lua |
+| `:emacs` | GNU Emacs — clone git repo, stow `emacs/`, or generate starter init.el |
+| `:neovim` | Neovim — clone git repo, stow `nvim/`, or generate starter init.lua |
 
 ## Configuration modes
 
@@ -20,9 +20,10 @@ Each provider selects one of three modes automatically, in this priority:
    `:clone` action type. The `:clone` executor checks the actual `origin`
    remote on repeat runs and refuses to overwrite a repo that points
    somewhere else.
-2. **Stow** — if `files/emacs/` or `files/nvim/` exists in your project,
-   the provider stows it to `~` using the built-in `:stow` action type.
-   The directory should contain a full `.emacs.d/` or `.config/nvim/` tree.
+2. **Stow** — if `emacs/` or `nvim/` exists under the asset root (the
+   project root by default), the provider stows it to `~` using the built-in
+   `:stow` action type. The directory should contain a full `.emacs.d/` or
+   `.config/nvim/` tree.
 3. **Generate** — otherwise, the provider generates a starter config:
    `~/.emacs.d/early-init.el` and `init.el` for Emacs (use-package
    bootstrap, UI defaults, MELPA), or `~/.config/nvim/init.lua` for Neovim
@@ -102,7 +103,7 @@ linacs-editor/src/
 - **`:content` on `:copy-file`.** The generated config files use the
   `:content` key added in `linacs-core/src/action-types/copy-file.lisp`,
   which passes inline string content directly rather than reading from
-  a `files/` path — see that file's header for details.
+  an asset-root path — see that file's header for details.
 - **Provider priority.** `:emacs` is marked `:default t`. `:neovim` is
   explicitly selected with `:via :neovim`. To make neovim the default,
   remove the `:default t` from `:emacs` and add it to `:neovim` in your

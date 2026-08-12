@@ -13,7 +13,7 @@
 - GPG config files (`gpg.conf`, `gpg-agent.conf`) follow the same syntax on all distributions.
 - `gpg-agent` is available on all target distributions (part of GnuPG).
 - Pinentry binary paths differ by distribution but are always at a known path per distro.
-- Stow mode (`files/gpg/` exists) means the user fully owns the config — no extra packages or services are installed beyond the minimum.
+- Stow mode (`gpg/` exists under the asset root) means the user fully owns the config — no extra packages or services are installed beyond the minimum.
 
 ## Decision Log
 
@@ -21,7 +21,7 @@
 |---|---|---|---|
 | 1 | Sub-feature model (`:security` requires `:security-gpg`) | Flat feature, no umbrella | Establishes pattern for future sub-features (SSH, firewall, audit) |
 | 2 | Plugin in `linacs-plugins/linacs-security/` | In `linacs-home/` | Reusable across any Linacs home; follows existing plugin convention |
-| 3 | Stow mode when `files/gpg/` exists | Always use config-lines | Users who hand-craft GPG config shouldn't fight the provider |
+| 3 | Stow mode when `gpg/` exists under the asset root | Always use config-lines | Users who hand-craft GPG config shouldn't fight the provider |
 | 4 | Stow mode = fully hands-off | Still manage deps + services | Clean boundary: user owns files → user owns everything |
 | 5 | Three separate providers (`:gpg-default`, `:gpg-hardened`, `:gpg-yubikey`) | Single parameterized provider | Clearer selection, easier testing, follows existing patterns |
 
@@ -59,11 +59,12 @@ linacs-plugins/
 
 ### Provider Behavior (common to all three)
 
-At resolve time, every provider checks for `files/gpg/` in the project root:
+At resolve time, every provider checks for `gpg/` under the asset root
+(the project root by default; a home may lift it via `:asset-root`):
 
 ```
-if files/gpg/ exists  →  Stow mode (package + ensure-dir + stow)
-if files/gpg/ absent  →  Config-lines mode (package + ensure-dir + config-lines)
+if gpg/ exists       →  Stow mode (package + ensure-dir + stow)
+if gpg/ absent       →  Config-lines mode (package + ensure-dir + config-lines)
 ```
 
 **Stow mode actions** (all three providers are identical):
@@ -152,7 +153,7 @@ disable-ccid
 
 | Situation | Behavior |
 |---|---|
-| `files/gpg/` exists but isn't valid | `probe-directory-p` check fails; falls through to config-lines |
+| `gpg/` exists under the asset root but isn't valid | `probe-directory-p` check fails; falls through to config-lines |
 | Package not in catalog | Falls back to keyword symbol name (standard LINACS) |
 | `:gpg-yubikey` service fails | Condition with retry/skip/abort restarts |
 | Multiple providers, no `:via` | Standard missing-provider condition |

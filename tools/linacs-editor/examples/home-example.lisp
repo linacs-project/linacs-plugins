@@ -1,7 +1,7 @@
 ;;;; Example LINACS home definition demonstrating the :editor feature.
 
 (define-home my-editor-home
-  ;; Emacs with generated starter config (no files/emacs/, no :custom url)
+  ;; Emacs with generated starter config (no emacs/ under the asset root, no :custom url)
   (use-feature :editor :via :emacs)
 
   ;; Neovim with generated starter config

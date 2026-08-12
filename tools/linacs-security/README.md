@@ -32,8 +32,8 @@ Declarative GPG and firewall configuration for your LINACS home environment.
 
 ### GPG Stow mode
 
-If `files/gpg/` exists in your project root, the provider stows it onto
-`~/.gnupg/` instead of managing config lines.
+If `gpg/` exists under the asset root (the project root by default), the
+provider stows it onto `~/.gnupg/` instead of managing config lines.
 
 ### GPG Custom Options
 
@@ -80,9 +80,9 @@ If `files/gpg/` exists in your project root, the provider stows it onto
 
 ### Firewall Stow mode
 
-If `files/firewalld/` exists in your project root, the provider stows it
-onto `/etc/firewalld/` instead of managing policy programmatically. This
-lets you version-control complete zone XMLs.
+If `firewalld/` exists under the asset root (the project root by default),
+the provider stows it onto `/etc/firewalld/` instead of managing policy
+programmatically. This lets you version-control complete zone XMLs.
 
 ### Firewall Custom Options
 

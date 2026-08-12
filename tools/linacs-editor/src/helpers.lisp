@@ -5,19 +5,20 @@
 (in-package :linacs-editor)
 
 (defun files-subdir-exists-p (name)
-  "Check whether files/NAME/ exists under the project root.
-Resolves against *project-root* -- bound to the -C/--root value by the
-pipeline while providers run -- so it works even when linacs is invoked
-from a different cwd. Falls back to the current directory if not bound."
+  "Check whether NAME/ exists under the asset root.
+Resolves against *asset-root* -- bound to the resolved asset root (default:
+the -C/--root value) by the pipeline while providers run -- so it works even
+when linacs is invoked from a different cwd. Falls back to the current
+directory if not bound."
   (ignore-errors
     (uiop:directory-exists-p
-      (merge-pathnames (make-pathname :directory (list :relative "files" name))
-                       (uiop:ensure-directory-pathname *project-root*)))))
+      (merge-pathnames (make-pathname :directory (list :relative name))
+                       (uiop:ensure-directory-pathname *asset-root*)))))
 
 (defun editor-config-actions (&key config-dir config-url files-dirname generate-fn)
   "Return actions for an editor's configuration, choosing among three modes:
   1. :custom giturl set  --  :clone the repo to CONFIG-DIR
-  2. files/FILES-DIRNAME/ exists  --  :stow it to ~
+  2. FILES-DIRNAME/ exists under the asset root  --  :stow it to ~
   3. otherwise  --  call GENERATE-FN (a thunk returning action plists)"
   (cond
     (config-url
