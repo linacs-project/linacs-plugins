@@ -30,7 +30,7 @@
 (defun gpg-files-dir-p ()
   "True when files/gpg/ exists as a directory under the project root."
   (uiop:directory-exists-p
-    (merge-pathnames "files/gpg/" (truename "."))))
+    (merge-pathnames "files/gpg/" (uiop:ensure-directory-pathname *project-root*))))
 
 (defun gpg-common-actions ()
   "Actions shared by all GPG providers regardless of mode.

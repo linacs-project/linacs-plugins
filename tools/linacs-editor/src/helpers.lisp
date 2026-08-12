@@ -6,13 +6,13 @@
 
 (defun files-subdir-exists-p (name)
   "Check whether files/NAME/ exists under the project root.
-Relies on (truename \".\") resolving to the project root, which is
-true when linacs is invoked from the project directory (the ordinary
-pattern)."
+Resolves against *project-root* -- bound to the -C/--root value by the
+pipeline while providers run -- so it works even when linacs is invoked
+from a different cwd. Falls back to the current directory if not bound."
   (ignore-errors
     (uiop:directory-exists-p
       (merge-pathnames (make-pathname :directory (list :relative "files" name))
-                       (truename ".")))))
+                       (uiop:ensure-directory-pathname *project-root*)))))
 
 (defun editor-config-actions (&key config-dir config-url files-dirname generate-fn)
   "Return actions for an editor's configuration, choosing among three modes:

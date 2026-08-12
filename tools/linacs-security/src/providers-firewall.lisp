@@ -30,7 +30,7 @@
 (defun firewall-files-dir-p ()
   "True when files/firewalld/ exists as a directory under the project root."
   (uiop:directory-exists-p
-    (merge-pathnames "files/firewalld/" (truename "."))))
+    (merge-pathnames "files/firewalld/" (uiop:ensure-directory-pathname *project-root*))))
 
 (defun firewall-common-actions ()
   "Actions shared by all firewall providers regardless of mode.
