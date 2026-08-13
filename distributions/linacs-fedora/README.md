@@ -1,21 +1,27 @@
 # LINACS Fedora Distribution Plugin
 
-This is a LINACS distribution plugin that provides a Fedora-specific `:via`
-handler for the standard `:package` action:
+This is a LINACS distribution plugin that provides Fedora-specific handling
+for two LINACS features:
 
-- **`:rpm-ostree`** — Layer packages on immutable Fedora Atomic Desktops
-  (requires a reboot)
+- **`:dnf-copr`** — a `:repository` method that enables/removes Fedora COPR
+  repositories ahead of package installs that need them
+- **`:rpm-ostree`** — a `:via` handler for the standard `:package` action on
+  immutable Fedora Atomic Desktops (requires a reboot)
 
 ## How it works
 
 The plugin ships as an ASDF system (`linacs-fedora`).  LINACS discovers it
 automatically at startup (the system's name matches the `linacs-*` convention
-in `discover-plugins`).  Once loaded it registers one fact and one `:via`
-handler:
+in `discover-plugins`).  Once loaded it registers one fact, one repository
+method, and one `:via` handler:
 
 | Fact | Meaning |
 |------|---------|
 | `:rpm-ostree-p` | `rpm-ostree` is installed on Fedora (atomic or standard) |
+
+| Repository method | Purpose |
+|-------------------|---------|
+| `:dnf-copr` | Enable/remove a Fedora COPR via `dnf copr` |
 
 | `:via` option | handler | Purpose |
 |---------------|---------|---------|
@@ -39,6 +45,50 @@ The corresponding `:via` handlers (`:toolbox`, `:podman`, `:appimage`,
 use any of them.
 
 ## Usage
+
+### COPR repositories (standard Fedora)
+
+Software that only ships in a COPR is handled by the core `:repositories`
+catalog.  The plugin provides the Fedora implementation (`:dnf-copr`); the
+core resolve step consults the catalog and automatically configures the COPR
+*ahead of* the package install that needs it, so you just declare the package:
+
+```lisp
+(package :wezterm)   ; catalog maps it to @wez/wezterm on Fedora
+```
+
+This expands to a repository + package pair, with the repository ordered
+before the install:
+
+```text
+(:action :repository :target "@wez/wezterm" :method :dnf-copr)
+(:action :package     :target  :wezterm     :via :system)
+```
+
+A package can also name a repository explicitly:
+
+```lisp
+(use-feature :terminal :via :wezterm)
+(package :ripgrep)
+```
+
+**Notes:**
+
+- Enabling a COPR requires `dnf` with the `copr` plugin (`dnf-plugins-core`);
+  it is pre-installed on standard Fedora.
+- The plugin only works on mutable Fedora installs.  On Atomic, layer the
+  equivalent package with `:via :rpm-ostree` instead.
+- `dnf copr enable` needs elevated privileges; LINACS escalates that one
+  action via `sudo` (see the "Note on this implementation" in the core spec).
+
+**Removal:**
+
+```lisp
+(package :wezterm :disabled t)
+```
+
+Under `:prune-explicitly-disabled`, removing the package also removes the
+COPR it depended on.
 
 ### RPM-OSTree (immutable filesystem layering)
 
@@ -108,6 +158,7 @@ use any of them.
 
 - Fedora Linux >= 36 (Atomic edition for `rpm-ostree`)
 - `rpm-ostree` (pre-installed on Fedora Atomic Desktops)
+- `dnf-plugins-core` for the `dnf copr` plugin (pre-installed on standard Fedora)
 
 ## What is NOT in this plugin
 

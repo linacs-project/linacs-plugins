@@ -21,7 +21,7 @@
 ;;;; will be discovered and loaded automatically.
 
 (defsystem "linacs-fedora"
-  :description "LINACS distribution plugin: :rpm-ostree :via handler for :package on Fedora Atomic Desktops"
+  :description "LINACS distribution plugin: :dnf-copr repository method and :rpm-ostree :via handler for :package on Fedora"
   :version "1.0.0"
   :author "LINACS project"
   :license "MIT"
@@ -33,7 +33,8 @@
     :components
     ((:file "package")
      (:file "probe-facts")
-     (:file "fedora")))))
+     (:file "fedora")
+     (:file "repositories")))))
 
 (defsystem "linacs-fedora/test"
   :description "Tests for the linacs-fedora plugin"

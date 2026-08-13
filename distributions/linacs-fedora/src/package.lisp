@@ -12,4 +12,8 @@
   (:use :cl :linacs.api)
   (:export
     #:probe-rpm-ostree-p
-    #:execute-rpm-ostree-package))
+    #:execute-rpm-ostree-package
+    #:dnf-copr-present-p
+    #:dnf-copr-ensure
+    #:dnf-copr-remove
+    #:*copr-repos-dir*))
